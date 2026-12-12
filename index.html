@@ -2715,11 +2715,20 @@ async function renderSubjectRegistration() {
           .replace(/\s+/g, ' ')
           .trim().toLowerCase();
       }
+      function subjectBelongsToTargetSection(subject) {
+        var section = String(subject.section || '').trim().toLowerCase()
+          .replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+        if (targetSubjectSection === 'basic') {
+          // Junior/basic subjects have appeared under both labels in the
+          // catalogue. Treat these labels as the same category for JSS/BASIC arms.
+          return !section || /^(basic|basic education|junior|junior secondary|jss|jhs|lower basic|upper basic)$/.test(section);
+        }
+        return /^(senior|senior secondary|secondary|sss|ss)$/.test(section);
+      }
       var seenSubjectNames = new Set();
       var filteredSubjects = subjects.filter(function(subject) {
         var normalizedName = normalizeSubjectLabel(subject.name);
-        var subjectSection = String(subject.section || '').trim().toLowerCase();
-        if (subjectSection !== targetSubjectSection || !normalizedName || !allowedSubjectNames.has(normalizedName) || seenSubjectNames.has(normalizedName)) return false;
+        if (!subjectBelongsToTargetSection(subject) || !normalizedName || !allowedSubjectNames.has(normalizedName) || seenSubjectNames.has(normalizedName)) return false;
         seenSubjectNames.add(normalizedName);
         return true;
       }).sort(function(a, b) {
