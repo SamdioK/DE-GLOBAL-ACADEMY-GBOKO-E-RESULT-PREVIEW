@@ -2743,7 +2743,9 @@ async function renderSubjectRegistration() {
         var isActive = subject.is_active !== false;
         if ((!isActive && !isExistingJuniorCca) ||
             ((!subjectBelongsToTargetSection(subject)) && !isExistingJuniorCca) ||
-            !normalizedName || !allowedSubjectNames.has(normalizedName) || seenSubjectNames.has(normalizedName)) return false;
+            !normalizedName || !Array.from(allowedSubjectNames).some(function(allowedName) {
+              return normalizeSubjectLabel(allowedName) === normalizedName;
+            }) || seenSubjectNames.has(normalizedName)) return false;
         seenSubjectNames.add(normalizedName);
         return true;
       }).sort(function(a, b) {
