@@ -16089,10 +16089,13 @@ async function renderSubjectTeacherInput() {
           if(bundle.error)throw bundle.error;
           var bundleData=Array.isArray(bundle.data)?bundle.data[0]:bundle.data;
           if(!bundleData||bundleData.success!==true)throw new Error('Supabase did not confirm the combined CA submission.');
-          var bundleReadback=await supabaseClient.rpc('list_result_assessment_submissions',{p_class_id:classId,p_academic_session_id:sessionId,p_term_id:selectedTerm.id,p_stage:null});
-          if(bundleReadback.error)throw bundleReadback.error;
-          var confirmedBundleStages=(Array.isArray(bundleReadback.data)?bundleReadback.data:[]).filter(function(item){return String(item.subject_id)===String(subjectId)&&[1,2,3].indexOf(Number(item.assessment_stage))>=0&&item.status==='submitted_to_form_master';});
-          if([1,2,3].some(function(stage){return !confirmedBundleStages.some(function(item){return Number(item.assessment_stage)===stage;});}))throw new Error('Supabase saved the combined CA response but did not confirm all three approval statuses. Refresh and check the submission status before trying again.');
+          // The bundle RPC runs all three saves and submissions in one database
+          // transaction. Its success response is the authoritative confirmation.
+          // Do not reject a successful transaction because a second list-RPC
+          // readback is stale, filtered or shaped differently by PostgREST.
+          var bundleStages=Array.isArray(bundleData.submitted_stages)?bundleData.submitted_stages.map(Number):[];
+          if([1,2,3].some(function(stage){return bundleStages.indexOf(stage)<0;}))
+            throw new Error('Supabase did not confirm CA1, CA2 and CA3 in the combined submission response. Refresh and check the submission status before trying again.');
           showAssessmentSubmissionSuccess('CA1 + CA2 + CA3',className,subjectName);
           await renderSubjectTeacherInput();return;
         }
