@@ -14349,12 +14349,12 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
           if (reviewed.error) throw reviewed.error;
           var data = Array.isArray(reviewed.data) ? reviewed.data[0] : reviewed.data;
           if (!data || data.success !== true || Number(data.reviewed_count) !== submissionIds.length) {
-            throw new Error('Supabase did not confirm every CA review decision.');
+            throw new Error('Supabase did not confirm every assessment review decision.');
           }
           closeModal();
           showToast(decision === 'approve'
-            ? pendingReviews.length + ' assessment submission(s) forwarded to the Administrator for final approval.'
-            : pendingReviews.length + ' assessment submission(s) returned to the Subject Teacher for correction.', 'success');
+            ? reviewQueue.length + ' assessment submission(s) forwarded to the Administrator for final approval.'
+            : reviewQueue.length + ' assessment submission(s) returned to the Subject Teacher for correction.', 'success');
           await loadFormMasterSubjectResultsView(approvalMode);
         } catch (error) {
           notice.style.color = '#b42318';
@@ -14366,7 +14366,7 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
       modal.querySelector('[data-fm-ca-return]').addEventListener('click', function() { recordDecision('return'); });
     }
     var refresh = panel.querySelector('#refreshFormMasterSubjectResults');
-    if (refresh) refresh.addEventListener('click', loadFormMasterSubjectResultsView(approvalMode));
+    if (refresh) refresh.addEventListener('click', function() { loadFormMasterSubjectResultsView(approvalMode); });
     var termSelect = panel.querySelector('#fmViewTerm');
     if (termSelect) termSelect.addEventListener('change', function() {
       panel.setAttribute('data-selected-term', this.value);
