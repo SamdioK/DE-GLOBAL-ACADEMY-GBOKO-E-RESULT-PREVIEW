@@ -2638,7 +2638,7 @@ async function renderSubjectRegistration() {
       supabaseClient.from('academic_sessions').select('id,name,is_current').eq('school_id', schoolId).order('created_at', { ascending: false }),
       supabaseClient.from('terms').select('id,name,term_number,is_current').eq('school_id', schoolId).order('term_number'),
       supabaseClient.from('classes').select('id,class_name,level,arm').eq('school_id', schoolId),
-      supabaseClient.from('subjects').select('id,name,code,section,subject_group,is_trade,is_optional').eq('school_id', schoolId).eq('is_active', true).order('name', { ascending: true })
+      supabaseClient.from('subjects').select('id,name,code,section,subject_group,is_trade,is_optional,is_active').eq('school_id', schoolId).order('name', { ascending: true })
     ]);
     var sessionsResult = results[0], termsResult = results[1], classesResult = results[2], subjectsResult = results[3];
     if (sessionsResult.error) throw sessionsResult.error;
@@ -2715,12 +2715,19 @@ async function renderSubjectRegistration() {
           .replace(/\s+/g, ' ')
           .trim().toLowerCase();
       }
+      // Recover subjects already used for this exact class/session/term from
+      // saved score records. This is authoritative evidence that the subject
+      // belongs on this class arm's registration list, even if its catalogue
+      // active flag or section label is inconsistent.
+      var savedScoreSubjectsResult = await supabaseClient.from('results').select('subject_id')
+        .eq('school_id', schoolId).eq('class_id', classId)
+        .eq('academic_session_id', sessionId).eq('term_id', termId);
+      if (savedScoreSubjectsResult.error) throw savedScoreSubjectsResult.error;
+      var savedScoreSubjectIds = new Set((savedScoreSubjectsResult.data || []).map(function(row) { return String(row.subject_id); }));
       function subjectBelongsToTargetSection(subject) {
         var section = String(subject.section || '').trim().toLowerCase()
           .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
         if (targetSubjectSection === 'basic') {
-          // Junior/basic subjects have appeared under both labels in the
-          // catalogue. Treat these labels as the same category for JSS/BASIC arms.
           return !section || /^(basic|basic category|basic education|junior|junior category|junior secondary|jss|jhs|lower basic|upper basic|basic junior)$/.test(section);
         }
         return /^(senior|senior secondary|secondary|sss|ss)$/.test(section);
@@ -2728,7 +2735,13 @@ async function renderSubjectRegistration() {
       var seenSubjectNames = new Set();
       var filteredSubjects = subjects.filter(function(subject) {
         var normalizedName = normalizeSubjectLabel(subject.name);
-        if (!subjectBelongsToTargetSection(subject) || !normalizedName || !allowedSubjectNames.has(normalizedName) || seenSubjectNames.has(normalizedName)) return false;
+        var isExistingJuniorCca = targetSubjectSection === 'basic' &&
+          normalizedName === normalizeSubjectLabel('Cultural & Creative Arts') &&
+          savedScoreSubjectIds.has(String(subject.id));
+        var isActive = subject.is_active !== false;
+        if ((!isActive && !isExistingJuniorCca) ||
+            ((!subjectBelongsToTargetSection(subject)) && !isExistingJuniorCca) ||
+            !normalizedName || !allowedSubjectNames.has(normalizedName) || seenSubjectNames.has(normalizedName)) return false;
         seenSubjectNames.add(normalizedName);
         return true;
       }).sort(function(a, b) {
@@ -2757,6 +2770,15 @@ async function renderSubjectRegistration() {
           selectedIds = (itemsResult.data || []).map(function(item) { return String(item.subject_id); })
             .filter(function(subjectId) { return filteredSubjectIds.has(subjectId); });
         }
+        // Keep the already-scored junior CCA registered on this precise arm.
+        filteredSubjects.forEach(function(subject) {
+          if (targetSubjectSection === 'basic' &&
+              normalizeSubjectLabel(subject.name) === normalizeSubjectLabel('Cultural & Creative Arts') &&
+              savedScoreSubjectIds.has(String(subject.id)) &&
+              selectedIds.indexOf(String(subject.id)) === -1) {
+            selectedIds.push(String(subject.id));
+          }
+        });
 
         subjectRegistrationState.registrationId = registration ? registration.id : null;
         subjectRegistrationState.classId = classId;
