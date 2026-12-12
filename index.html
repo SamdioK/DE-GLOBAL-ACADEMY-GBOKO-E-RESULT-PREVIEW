@@ -16024,9 +16024,15 @@ async function renderSubjectTeacherInput() {
           {stage:3,label:'CA3',field:'ca3',maximum:maxima.ca3},
           {stage:4,label:'Examination',field:'examination',maximum:maxima.examination}
         ].filter(function(item){return item.maximum>0;});
+        // Pick the next stage that is actually available for submission.
+        // A preceding CA submitted to Form Master/Admin is sufficient to unlock
+        // the next CA; it does not need final approval before the teacher proceeds.
         var nextUnapproved=stageOptions.find(function(item){
           var record=stageByNumber[item.stage];
-          return !record || record.status!=='approved';
+          var previousRecord=stageByNumber[item.stage-1];
+          var previousSubmitted=item.stage===1 || (previousRecord && ['submitted_to_form_master','submitted_to_admin','approved'].indexOf(previousRecord.status)>=0);
+          var returned=record && (record.status==='returned_to_teacher'||record.status==='returned_by_admin');
+          return previousSubmitted && (!record || record.status==='draft' || returned);
         });
         var modal=document.createElement('div');
         modal.id='stAssessmentSubmitDialog';
