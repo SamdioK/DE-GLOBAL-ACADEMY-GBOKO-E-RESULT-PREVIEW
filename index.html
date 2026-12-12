@@ -5235,7 +5235,7 @@ async function renderScoreApproval() {
     }
     scope.addEventListener('change',function(){wrap.style.display=scope.value==='school'?'none':'';loadRows().catch(function(e){summary.textContent=e.message;});loadCaFinalApprovalQueue();});
     [session,term,cls].forEach(function(el){el.addEventListener('change',function(){loadRows().catch(function(e){summary.textContent=e.message;});loadCaFinalApprovalQueue();});});
-    root.querySelector('#scoreApprovalRefresh').addEventListener('click',function(){loadRows().catch(function(e){summary.textContent=e.message;});});
+    root.querySelector('#scoreApprovalRefresh').addEventListener('click',function(){loadRows().catch(function(e){summary.textContent=e.message;});loadCaFinalApprovalQueue();});
     approve.addEventListener('click',async function(){
       if(!session.value||!term.value){showToast('Select an academic session and term.','error');return;}
       if(scope.value!=='school'&&!cls.value){showToast('Select a class arm or level reference.','error');return;}
