@@ -14105,7 +14105,7 @@ function resultAssessmentStatusText(status) {
 function resultAssessmentDisplayScore(row, field) {
   if (!row) return '—';
   if (row[field] !== null && row[field] !== undefined) return row[field];
-  return row[field + '_not_participated'] === true ? 'NP' : '—';
+  return row[field + '_not_participated'] === true ? '-' : '—';
 }
 
 function buildResultAssessmentStatusHtml(submissions, fallbackStatus) {
@@ -15964,21 +15964,15 @@ async function renderSubjectTeacherInput() {
         if(chosen===123){
           var studentRows=Array.from(root.querySelectorAll('tbody tr[data-student-id]'));
           var collectCa=function(field,maximum){
-            var missing=[];
             var entries=studentRows.map(function(row){
               var input=row.querySelector('[data-field="'+field+'"]');
               if(!input)throw new Error(field.toUpperCase()+' is unavailable.');
               var raw=String(input.value||'').trim();
-              if(raw===''){
-                missing.push((row.cells[0]?row.cells[0].textContent.trim():'')+' — '+(row.cells[1]?row.cells[1].textContent.trim():'Student'));
-                return null;
-              }
-              if(raw==='-')return {student_id:row.getAttribute('data-student-id'),score:'-'};
+              if(raw===''||raw==='-')return {student_id:row.getAttribute('data-student-id'),score:'-'};
               var score=Number(raw);
               if(!Number.isFinite(score)||score<0||score>maximum)throw new Error('Invalid '+field.toUpperCase()+' score for '+(row.cells[1]?row.cells[1].textContent:'student')+'.');
               return {student_id:row.getAttribute('data-student-id'),score:String(score)};
             });
-            if(missing.length)throw new Error('Submission stopped: '+missing.length+' student(s) have no '+field.toUpperCase()+' score. Enter a score, 0, or - only for confirmed non-participation. Missing: '+missing.join('; '));
             return entries;
           };
           var bundle=await supabaseClient.rpc('submit_result_assessment_ca_bundle',{p_class_id:classId,p_subject_id:subjectId,p_academic_session_id:sessionId,p_term_id:selectedTerm.id,p_ca1_entries:collectCa('ca1',maxima.ca1),p_ca2_entries:collectCa('ca2',maxima.ca2),p_ca3_entries:collectCa('ca3',maxima.ca3)});
@@ -15995,24 +15989,16 @@ async function renderSubjectTeacherInput() {
         var selectedStage=stageOptions.find(function(item){return item.stage===chosen;});
         var scoreRows=Array.from(root.querySelectorAll('tbody tr[data-student-id]'));
         if(!scoreRows.length) throw new Error('There are no enrolled students to submit.');
-        var missingStageEntries=[];
         var entries=scoreRows.map(function(row){
           var input=row.querySelector('[data-field="'+selectedStage.field+'"]');
           if(!input) throw new Error(selectedStage.label+' is not enabled for this class and term.');
           var raw=String(input.value||'').trim();
-          if(raw===''){
-            missingStageEntries.push((row.cells[0]?row.cells[0].textContent.trim():'')+' — '+(row.cells[1]?row.cells[1].textContent.trim():'Student'));
-            return null;
-          }
-          if(raw==='-')return {student_id:row.getAttribute('data-student-id'),score:'-'};
+          if(raw===''||raw==='-')return {student_id:row.getAttribute('data-student-id'),score:'-'};
           var score=Number(raw);
           if(!Number.isFinite(score)||score<0||score>selectedStage.maximum)
             throw new Error('Invalid '+selectedStage.label+' score for '+row.cells[1].textContent+'. Enter a value from 0 to '+selectedStage.maximum+'.');
           return {student_id:row.getAttribute('data-student-id'),score:String(score)};
         });
-        if(missingStageEntries.length){
-          throw new Error('Submission stopped: '+missingStageEntries.length+' student(s) have no '+selectedStage.label+' score. Enter a score, 0, or - only for confirmed non-participation. Missing: '+missingStageEntries.join('; '));
-        }
         button.textContent='Saving '+selectedStage.label+' scores…';
         var savedStage=await supabaseClient.rpc('save_result_assessment_stage_scores',{
           p_class_id:classId,p_subject_id:subjectId,p_academic_session_id:sessionId,
