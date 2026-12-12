@@ -14917,7 +14917,15 @@ function buildStudentSheetHTML(student) {
     var signatureTeacherId = sub.entered_by || sub.teacher_id || sub.teacherId || getStudentSignatureTeacherId(student, sub.name);
     var studentSignature = getTeacherSignatureForPhase(sub.name, getStudentSignaturePhase(student), signatureTeacherId);
     var signatureHtml = studentSignature ? '<img class="subject-signature" src="' + escapeManagementText(studentSignature) + '" alt="Teacher signature">' : '';
-    return '<tr><td>' + sub.name + '</td><td>' + sub.ca1 + '</td><td>' + sub.ca2 + '</td><td>' + sub.ca3 + '</td><td>' + sub.exam + '</td><td><strong>' + sub.total + '</strong></td><td>' + stats.average.toFixed(1) + '</td><td>' + getOrdinalPosition(stats.position) + '</td><td>' + stats.highest + '</td><td>' + stats.lowest + '</td><td><strong>' + sub.grade + '</strong></td><td>' + sub.remark + '</td><td>' + signatureHtml + '</td></tr>';
+    // Keep the official Basic category CCA title consistent with the Admin
+    // score register, while retaining the original subject identity for scores,
+    // class statistics and teacher-signature lookup.
+    var rawSubjectName = String(sub.name || '').trim();
+    var normalizedSubjectName = rawSubjectName.replace(/\\s*\\([^)]*\\)\\s*$/, '')
+      .replace(/&/g, ' and ').replace(/[.]/g, '').replace(/\\s+/g, ' ').trim().toLowerCase();
+    var displaySubjectName = normalizedSubjectName === 'cultural and creative arts'
+      ? 'Cultural & Creative Arts (CCA)' : rawSubjectName;
+    return '<tr><td>' + escapeManagementText(displaySubjectName) + '</td><td>' + sub.ca1 + '</td><td>' + sub.ca2 + '</td><td>' + sub.ca3 + '</td><td>' + sub.exam + '</td><td><strong>' + sub.total + '</strong></td><td>' + stats.average.toFixed(1) + '</td><td>' + getOrdinalPosition(stats.position) + '</td><td>' + stats.highest + '</td><td>' + stats.lowest + '</td><td><strong>' + sub.grade + '</strong></td><td>' + escapeManagementText(sub.remark || '') + '</td><td>' + signatureHtml + '</td></tr>';
   }).join('');
 
   var affectiveRows = affectiveDomains.map(function(d) {
