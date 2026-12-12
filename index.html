@@ -14239,6 +14239,35 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
         ? Number(item.assessment_stage) === 4
         : Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 3;
     });
+    // Submission counts are derived from the Supabase assessment queue for
+    // this exact class, subject, session and term. Drafts/returned items are
+    // excluded from "submitted"; Form Master pending is counted separately.
+    var submittedStatuses = ['submitted_to_form_master','submitted_to_admin','approved'];
+    var stageSubmissionCounts = [1,2,3,4].map(function(stage) {
+      var stageRows = selectedAssessmentRows.filter(function(item) {
+        return Number(item.assessment_stage) === stage;
+      });
+      return {
+        stage:stage,
+        submitted:stageRows.filter(function(item) {
+          return submittedStatuses.indexOf(String(item.status || '').toLowerCase()) !== -1;
+        }).length,
+        awaitingFormMaster:stageRows.filter(function(item) {
+          return String(item.status || '').toLowerCase() === 'submitted_to_form_master';
+        }).length,
+        awaitingAdmin:stageRows.filter(function(item) {
+          return String(item.status || '').toLowerCase() === 'submitted_to_admin';
+        }).length
+      };
+    });
+    var caSubmissionCount = stageSubmissionCounts.filter(function(x){return x.stage <= 3;})
+      .reduce(function(sum,x){return sum+x.submitted;},0);
+    var examSubmissionCount = stageSubmissionCounts.filter(function(x){return x.stage === 4;})
+      .reduce(function(sum,x){return sum+x.submitted;},0);
+    var caAwaitingFormMaster = stageSubmissionCounts.filter(function(x){return x.stage <= 3;})
+      .reduce(function(sum,x){return sum+x.awaitingFormMaster;},0);
+    var examAwaitingFormMaster = stageSubmissionCounts.filter(function(x){return x.stage === 4;})
+      .reduce(function(sum,x){return sum+x.awaitingFormMaster;},0);
     var termScoreRows = scoreRows.filter(function(row) { return String(row.term_id) === selectedTermId; });
     var subjectScoreRows = termScoreRows.filter(function(row) { return String(row.subject_id) === selectedSubjectId; });
     var scoreMap = {};
@@ -14269,9 +14298,15 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
         }).length;
         html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0">' +
           '<button type="button" class="fm-approval-channel" data-channel="ca" aria-pressed="' + (approvalChannel === 'ca') + '" style="text-align:left;padding:15px;border:2px solid ' + (approvalChannel === 'ca' ? '#536fe5' : '#e2e8f0') + ';border-radius:13px;background:' + (approvalChannel === 'ca' ? '#eef2ff' : '#fff') + ';cursor:pointer;color:#24345b">' +
-            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#4338ca">CONTINUOUS ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">CA Approval</strong><span style="font-size:12px;color:#64748b">CA1, CA2 and CA3 submissions</span><span style="float:right;padding:4px 9px;border-radius:20px;background:#dbeafe;color:#1e40af;font-weight:800">' + caPendingCount + ' pending</span></button>' +
+            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#4338ca">CONTINUOUS ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">CA Approval</strong><span style="display:block;font-size:12px;color:#64748b">CA1, CA2 and CA3</span><span style="display:block;margin-top:9px;font-size:13px"><strong>' + caSubmissionCount + '</strong> submitted · <strong>' + caPendingCount + '</strong> awaiting your approval</span></button>' +
           '<button type="button" class="fm-approval-channel" data-channel="exam" aria-pressed="' + (approvalChannel === 'exam') + '" style="text-align:left;padding:15px;border:2px solid ' + (approvalChannel === 'exam' ? '#d97706' : '#e2e8f0') + ';border-radius:13px;background:' + (approvalChannel === 'exam' ? '#fff7ed' : '#fff') + ';cursor:pointer;color:#24345b">' +
-            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#9a3412">FINAL ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">Examination Approval</strong><span style="font-size:12px;color:#64748b">Examination submissions only</span><span style="float:right;padding:4px 9px;border-radius:20px;background:#ffedd5;color:#9a3412;font-weight:800">' + examPendingCount + ' pending</span></button></div>';
+            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#9a3412">FINAL ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">Examination Approval</strong><span style="display:block;font-size:12px;color:#64748b">Examination submissions only</span><span style="display:block;margin-top:9px;font-size:13px"><strong>' + examSubmissionCount + '</strong> submitted · <strong>' + examPendingCount + '</strong> awaiting your approval</span></button></div>';
+        var stageRowsForDisplay = approvalChannel === 'exam'
+          ? stageSubmissionCounts.filter(function(x){return x.stage === 4;})
+          : stageSubmissionCounts.filter(function(x){return x.stage <= 3;});
+        html += '<section style="margin:12px 0;padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc"><h4 style="margin:0 0 10px;color:#24345b">Submission Summary — ' + esc(selectedSubjectName) + '</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">' +
+          stageRowsForDisplay.map(function(x){var label=x.stage===4?'Examination':'CA'+x.stage;return '<div style="padding:10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff"><strong style="display:block;color:#24345b">' + label + '</strong><span style="display:block;margin-top:5px;font-size:12px;color:#475569">' + x.submitted + ' submitted</span><span style="display:block;font-size:12px;color:#9a3412;font-weight:700">' + x.awaitingFormMaster + ' awaiting Form Master approval</span><span style="display:block;font-size:12px;color:#64748b">' + x.awaitingAdmin + ' forwarded to Administrator</span></div>';}).join('') +
+          '</div></section>';
         html += '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><h4 style="margin:0;color:#24345b">' + (approvalChannel === 'exam' ? 'Examination Approval Queue' : 'CA Approval Queue') + '</h4><p style="margin:4px 0 0;color:#64748b;font-size:12px">' + (approvalChannel === 'exam' ? 'Review Examination scores separately from Continuous Assessment.' : 'Review CA1, CA2 and CA3 in the required order.') + '</p></div><span style="font-size:12px;color:#64748b">' + visiblePendingReviews.length + ' awaiting review</span></div>';
         if (visiblePendingReviews.length) {
           html += '<div style="display:grid;gap:10px;margin-top:12px">';
