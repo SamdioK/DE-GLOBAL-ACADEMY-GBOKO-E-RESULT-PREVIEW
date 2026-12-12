@@ -2735,9 +2735,11 @@ async function renderSubjectRegistration() {
       var seenSubjectNames = new Set();
       var filteredSubjects = subjects.filter(function(subject) {
         var normalizedName = normalizeSubjectLabel(subject.name);
+        // CCA is an approved Basic Education core subject. Do not hide it
+        // because the catalogue row has a legacy/mismatched section or inactive
+        // flag: the Admin score register confirms it is already used by junior arms.
         var isExistingJuniorCca = targetSubjectSection === 'basic' &&
-          normalizedName === normalizeSubjectLabel('Cultural & Creative Arts') &&
-          savedScoreSubjectIds.has(String(subject.id));
+          normalizedName === normalizeSubjectLabel('Cultural & Creative Arts');
         var isActive = subject.is_active !== false;
         if ((!isActive && !isExistingJuniorCca) ||
             ((!subjectBelongsToTargetSection(subject)) && !isExistingJuniorCca) ||
@@ -2774,7 +2776,6 @@ async function renderSubjectRegistration() {
         filteredSubjects.forEach(function(subject) {
           if (targetSubjectSection === 'basic' &&
               normalizeSubjectLabel(subject.name) === normalizeSubjectLabel('Cultural & Creative Arts') &&
-              savedScoreSubjectIds.has(String(subject.id)) &&
               selectedIds.indexOf(String(subject.id)) === -1) {
             selectedIds.push(String(subject.id));
           }
