@@ -2717,7 +2717,7 @@ async function renderSubjectRegistration() {
       }
       function subjectBelongsToTargetSection(subject) {
         var section = String(subject.section || '').trim().toLowerCase()
-          .replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+          .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
         if (targetSubjectSection === 'basic') {
           // Junior/basic subjects have appeared under both labels in the
           // catalogue. Treat these labels as the same category for JSS/BASIC arms.
