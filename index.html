@@ -2705,9 +2705,15 @@ async function renderSubjectRegistration() {
         return String(name || '').trim().toLowerCase();
       }));
       function normalizeSubjectLabel(value) {
-        // Parenthetical catalogue abbreviations are aliases, e.g. CRS.
-        return String(value || '').trim().replace(/\s+/g, ' ')
-          .replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+        // Treat catalogue wording variants as the same subject. In particular,
+        // "Cultural & Creative Arts (CCA)" and "Cultural and Creative Arts"
+        // must resolve to one subject so existing enrolments remain visible.
+        return String(value || '').trim()
+          .replace(/\s*\([^)]*\)\s*$/, '')
+          .replace(/&/g, ' and ')
+          .replace(/[.]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim().toLowerCase();
       }
       var seenSubjectNames = new Set();
       var filteredSubjects = subjects.filter(function(subject) {
