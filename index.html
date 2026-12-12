@@ -4435,7 +4435,7 @@ function showApp() {
     var btn = document.createElement('button');
     btn.className = 'tab';
     if (idx === 0) btn.classList.add('active');
-    var tabLabels = { arms: 'Score Sheet', principalDashboard: 'Overview', principalStudents: 'Student Database', principalScoreSheet: 'Score Sheet', principalScoreRecords: 'Score Records', principalStaff: 'Staff & Teachers', principalResults: 'Broadsheet Review', principalSubmission: 'Submission Tracker', principalReports: 'Statistical Analysis', principalRequests: 'Requests & Activity', principalProfile: 'School Profile', profile: 'Admin Profile', teacherSignatures: "Teachers' Signature", management: 'Management Staff', staffDatabase: 'Staff Database', studentDatabase: 'Student Database', subjectRegistration: 'Subject Registration', passportRegistration: 'Student Passport Registration', userManagement: 'User Management', release: 'Release Results', scoreApproval: 'Score Approval', studentResults: 'Student Results', portalContent: 'Portal Options', developerDashboard: 'Developer Dashboard', developer: 'Developer Console', schoolIdCard: 'School ID Card', assessmentApprovals: 'Assessment Approvals' };
+    var tabLabels = { arms: 'Score Sheet', principalDashboard: 'Overview', principalStudents: 'Student Database', principalScoreSheet: 'Score Sheet', principalScoreRecords: 'Score Records', principalStaff: 'Staff & Teachers', principalResults: 'Broadsheet Review', principalSubmission: 'Submission Tracker', principalReports: 'Statistical Analysis', principalRequests: 'Requests & Activity', principalProfile: 'School Profile', profile: 'Admin Profile', teacherSignatures: "Teachers' Signature", management: 'Management Staff', staffDatabase: 'Staff Database', studentDatabase: 'Student Database', subjectRegistration: 'Subject Registration', passportRegistration: 'Student Passport Registration', userManagement: 'User Management', release: 'Release Results', scoreApproval: 'Score Approval', studentResults: 'Student Results', portalContent: 'Portal Options', developerDashboard: 'Developer Dashboard', developer: 'Developer Console', schoolIdCard: 'School ID Card', assessmentApprovals: 'Assessment Approval' };
     btn.textContent = tabLabels[tab] || tab.charAt(0).toUpperCase() + tab.slice(1);
     btn.addEventListener('click', function() {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
@@ -14227,8 +14227,18 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
       return String(item.subject_id) === String(selectedSubjectId) && String(item.term_id) === String(selectedTermId);
     });
     var pendingReviews = selectedAssessmentRows.filter(function(item) {
-      return Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 4 && item.status === 'submitted_to_form_master';
+      return [1,2,3,4].indexOf(Number(item.assessment_stage)) !== -1 &&
+        String(item.status || '').toLowerCase() === 'submitted_to_form_master';
     }).sort(function(a,b) { return Number(a.assessment_stage) - Number(b.assessment_stage); });
+    var approvalChannel = approvalMode
+      ? (panel.getAttribute('data-approval-channel') || 'ca')
+      : 'ca';
+    if (approvalChannel !== 'exam' && approvalChannel !== 'ca') approvalChannel = 'ca';
+    var visiblePendingReviews = pendingReviews.filter(function(item) {
+      return approvalChannel === 'exam'
+        ? Number(item.assessment_stage) === 4
+        : Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 3;
+    });
     var termScoreRows = scoreRows.filter(function(row) { return String(row.term_id) === selectedTermId; });
     var subjectScoreRows = termScoreRows.filter(function(row) { return String(row.subject_id) === selectedSubjectId; });
     var scoreMap = {};
@@ -14251,22 +14261,31 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
       html += '<p class="alert alert-info">No subjects are registered for this term.</p>';
     } else {
       if (approvalMode) {
-      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">' +
-        '<div style="padding:14px;border-radius:12px;background:#eef2ff;border:1px solid #c7d2fe"><small style="color:#4338ca;font-weight:700">CA SUBMISSIONS</small><strong style="display:block;font-size:25px;color:#273779">'+pendingReviews.filter(function(x){return Number(x.assessment_stage)<=3;}).length+'</strong><span style="font-size:12px;color:#475569">Awaiting review</span></div>' +
-        '<div style="padding:14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa"><small style="color:#9a3412;font-weight:700">EXAMINATION</small><strong style="display:block;font-size:25px;color:#9a3412">'+pendingReviews.filter(function(x){return Number(x.assessment_stage)===4;}).length+'</strong><span style="font-size:12px;color:#7c2d12">Awaiting review</span></div></div>';
-      if (pendingReviews.length) {
-        html += '<div style="display:grid;gap:10px;margin-top:12px">';
-        pendingReviews.forEach(function(item) {
-          var isExam = Number(item.assessment_stage) === 4;
-          var label = isExam ? 'Examination' : 'CA' + Number(item.assessment_stage);
-          html += '<article style="padding:15px;border:1px solid '+(isExam?'#fed7aa':'#c7d2fe')+';border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.04)">' +
-            '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><span style="display:inline-block;padding:5px 9px;border-radius:20px;background:'+(isExam?'#fff7ed':'#eef2ff')+';color:'+(isExam?'#9a3412':'#3730a3')+';font-size:11px;font-weight:800">'+label+'</span><h4 style="margin:8px 0 3px;color:#24345b">'+esc(selectedSubjectName)+'</h4><p style="margin:0;color:#64748b;font-size:12px">'+esc(currentUser.arm || '')+' · '+esc(selectedTerm ? selectedTerm.name : '')+'</p></div><span style="padding:6px 9px;border-radius:20px;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:700">Pending your review</span></div>' +
-            '<p style="margin:10px 0;color:#64748b;font-size:12px">Submitted '+esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'time unavailable')+'</p><button type="button" class="btn btn-primary fm-open-assessment-review" data-submission-id="'+esc(item.id)+'" style="width:100%">Review '+label+' submission</button></article>';
-        });
-        html += '</div>';
-      } else {
-        html += '<div style="padding:24px 16px;margin-top:12px;text-align:center;border:1px dashed #cbd5e1;border-radius:14px;background:#f8fafc"><div style="font-size:30px;margin-bottom:8px">✓</div><h4 style="margin:0 0 6px;color:#24345b">You are all caught up</h4><p style="margin:0;color:#64748b;font-size:13px">There are no CA or Examination submissions awaiting your review for this subject and term.</p></div>';
-      }
+        var caPendingCount = pendingReviews.filter(function(item) {
+          return Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 3;
+        }).length;
+        var examPendingCount = pendingReviews.filter(function(item) {
+          return Number(item.assessment_stage) === 4;
+        }).length;
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0">' +
+          '<button type="button" class="fm-approval-channel" data-channel="ca" aria-pressed="' + (approvalChannel === 'ca') + '" style="text-align:left;padding:15px;border:2px solid ' + (approvalChannel === 'ca' ? '#536fe5' : '#e2e8f0') + ';border-radius:13px;background:' + (approvalChannel === 'ca' ? '#eef2ff' : '#fff') + ';cursor:pointer;color:#24345b">' +
+            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#4338ca">CONTINUOUS ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">CA Approval</strong><span style="font-size:12px;color:#64748b">CA1, CA2 and CA3 submissions</span><span style="float:right;padding:4px 9px;border-radius:20px;background:#dbeafe;color:#1e40af;font-weight:800">' + caPendingCount + ' pending</span></button>' +
+          '<button type="button" class="fm-approval-channel" data-channel="exam" aria-pressed="' + (approvalChannel === 'exam') + '" style="text-align:left;padding:15px;border:2px solid ' + (approvalChannel === 'exam' ? '#d97706' : '#e2e8f0') + ';border-radius:13px;background:' + (approvalChannel === 'exam' ? '#fff7ed' : '#fff') + ';cursor:pointer;color:#24345b">' +
+            '<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#9a3412">FINAL ASSESSMENT</span><strong style="display:block;font-size:18px;margin:5px 0">Examination Approval</strong><span style="font-size:12px;color:#64748b">Examination submissions only</span><span style="float:right;padding:4px 9px;border-radius:20px;background:#ffedd5;color:#9a3412;font-weight:800">' + examPendingCount + ' pending</span></button></div>';
+        html += '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><div><h4 style="margin:0;color:#24345b">' + (approvalChannel === 'exam' ? 'Examination Approval Queue' : 'CA Approval Queue') + '</h4><p style="margin:4px 0 0;color:#64748b;font-size:12px">' + (approvalChannel === 'exam' ? 'Review Examination scores separately from Continuous Assessment.' : 'Review CA1, CA2 and CA3 in the required order.') + '</p></div><span style="font-size:12px;color:#64748b">' + visiblePendingReviews.length + ' awaiting review</span></div>';
+        if (visiblePendingReviews.length) {
+          html += '<div style="display:grid;gap:10px;margin-top:12px">';
+          visiblePendingReviews.forEach(function(item) {
+            var isExam = Number(item.assessment_stage) === 4;
+            var label = isExam ? 'Examination' : 'CA' + Number(item.assessment_stage);
+            html += '<article style="padding:15px;border:1px solid ' + (isExam ? '#fed7aa' : '#c7d2fe') + ';border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.04)">' +
+              '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><span style="display:inline-block;padding:5px 9px;border-radius:20px;background:' + (isExam ? '#fff7ed' : '#eef2ff') + ';color:' + (isExam ? '#9a3412' : '#3730a3') + ';font-size:11px;font-weight:800">' + label + '</span><h4 style="margin:8px 0 3px;color:#24345b">' + esc(selectedSubjectName) + '</h4><p style="margin:0;color:#64748b;font-size:12px">' + esc(currentUser.arm || '') + ' · ' + esc(selectedTerm ? selectedTerm.name : '') + '</p></div><span style="padding:6px 9px;border-radius:20px;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:700">Pending your review</span></div>' +
+              '<p style="margin:10px 0;color:#64748b;font-size:12px">Submitted ' + esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'time unavailable') + '</p><button type="button" class="btn btn-primary fm-open-assessment-review" data-submission-id="' + esc(item.id) + '" style="width:100%">Review ' + label + ' submission</button></article>';
+          });
+          html += '</div>';
+        } else {
+          html += '<div style="padding:24px 16px;margin-top:12px;text-align:center;border:1px dashed #cbd5e1;border-radius:14px;background:#f8fafc"><div style="font-size:30px;margin-bottom:8px">✓</div><h4 style="margin:0 0 6px;color:#24345b">No pending ' + (approvalChannel === 'exam' ? 'Examination' : 'CA') + ' approvals</h4><p style="margin:0;color:#64748b;font-size:13px">' + (approvalChannel === 'exam' ? 'Examination submissions from the Subject Teacher will appear here for your review.' : 'CA1, CA2 and CA3 submissions from the Subject Teacher will appear here for your review.') + '</p></div>';
+        }
       } else {
       html += '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><span style="padding:7px 10px;background:#ecfdf3;border-radius:7px;color:#067647"><strong>'+savedCount+'</strong> with saved scores</span><span style="padding:7px 10px;background:#fff7ed;border-radius:7px;color:#c2410c"><strong>'+pendingCount+'</strong> not yet entered</span><span style="padding:7px 10px;background:#eff6ff;border-radius:7px;color:#1d4ed8"><strong>'+students.length+'</strong> enrolled students</span></div>';
       html += '<h4 style="margin:12px 0 8px;color:#293968">'+esc(selectedSubjectName)+' — '+esc(selectedTerm ? selectedTerm.name : '')+'</h4>';
@@ -14291,7 +14310,7 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
     if (reviewCaButton) reviewCaButton.addEventListener('click', openAssessmentReview);
     function openAssessmentReview() {
       var selectedId = this && this.getAttribute ? this.getAttribute('data-submission-id') : '';
-      var reviewQueue = selectedId ? pendingReviews.filter(function(item) { return String(item.id) === String(selectedId); }) : pendingReviews;
+      var reviewQueue = selectedId ? visiblePendingReviews.filter(function(item) { return String(item.id) === String(selectedId); }) : visiblePendingReviews;
       var submissionIds = reviewQueue.map(function(item) { return item.id; });
       if (!submissionIds.length) return;
       var stageFields = { 1: 'ca1', 2: 'ca2', 3: 'ca3', 4: 'examination' };
@@ -14365,6 +14384,12 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
       modal.querySelector('[data-fm-ca-forward]').addEventListener('click', function() { recordDecision('approve'); });
       modal.querySelector('[data-fm-ca-return]').addEventListener('click', function() { recordDecision('return'); });
     }
+    panel.querySelectorAll('.fm-approval-channel').forEach(function(button) {
+      button.addEventListener('click', function() {
+        panel.setAttribute('data-approval-channel', this.getAttribute('data-channel'));
+        loadFormMasterSubjectResultsView(approvalMode);
+      });
+    });
     var refresh = panel.querySelector('#refreshFormMasterSubjectResults');
     if (refresh) refresh.addEventListener('click', function() { loadFormMasterSubjectResultsView(approvalMode); });
     var termSelect = panel.querySelector('#fmViewTerm');
