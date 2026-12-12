@@ -5287,6 +5287,7 @@ async function renderReleaseResults() {
       return;
     }
     async function loadReleaseRows() {
+      var labels = ['Not released','1st CA','2nd CA','3rd CA','Final'];
       status.textContent = 'Refreshing release records from Supabase…';
       rowsRoot.innerHTML = '';
       var result = await supabaseClient.functions.invoke('manage-student-result-release', {
@@ -5310,7 +5311,7 @@ async function renderReleaseResults() {
         studentsForRelease.map(function(student) {
           var stageRecord = (student.stages || []).find(function(x) { return String(x.term_id) === String(termSelect.value) && String(x.academic_session_id) === String(sessionSelect.value); });
           var stage = Number(stageRecord && stageRecord.release_stage || 0);
-          var labels = ['Not released','1st CA','2nd CA','3rd CA','Final'];
+
           var next = stage + 1;
           var eligibleCount = next === 4 ? Number(student.published_result_count || 0) : Number(student.eligible_result_count || 0);
           var disabled = stage >= 4 || eligibleCount < 1;
