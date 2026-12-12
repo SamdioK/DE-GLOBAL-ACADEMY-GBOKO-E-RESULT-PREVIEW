@@ -14374,7 +14374,7 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
       }).join('');
       modal.innerHTML = '<div style="width:min(100%,900px);max-height:94vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.3);color:#182033">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 id="fmCaReviewTitle" style="margin:0 0 5px;color:#24345b">Review Submitted Assessment Scores</h3><p style="margin:0;color:#64748b;font-size:13px">' + esc(selectedSubjectName) + ' · ' + esc(selectedTerm ? selectedTerm.name : '') + ' · ' + esc(currentUser.arm || '') + '</p></div><button type="button" class="btn btn-secondary" data-fm-ca-close>Close</button></div>' +
-        '<div style="margin:14px 0;padding:12px;border-left:4px solid #536bd8;border-radius:8px;background:#f2f5ff;color:#263b70;font-size:13px;line-height:1.55"><strong>Verification notice</strong><br>These scores were submitted by the Subject Teacher. Check every student’s SID, name and CA score carefully. If you find an error, return the submission to the Subject Teacher with a correction note. Do not edit the submitted scores here. Once the Administrator approves a submission, it is locked against further editing.</div>' +
+        '<div style="margin:14px 0;padding:12px;border-left:4px solid #536bd8;border-radius:8px;background:#f2f5ff;color:#263b70;font-size:13px;line-height:1.55"><strong>Verification notice</strong><br>These scores were submitted by the Subject Teacher. Check every student’s SID, name and assessment score carefully. If you find an error, return the submission to the Subject Teacher with a correction note. Do not edit the submitted scores here. Once the Administrator approves a submission, it is locked against further editing.</div>' +
         '<div style="margin-bottom:10px">' + submittedDetails + '</div>' +
         '<div style="overflow:auto;border:1px solid #e2e8f0;border-radius:9px;max-height:48vh"><table style="width:100%;min-width:520px;border-collapse:collapse"><thead><tr style="background:#f1f5f9"><th style="padding:9px;text-align:left">SID</th><th style="padding:9px;text-align:left">Student</th>' + headers + '</tr></thead><tbody>' + previewRows + '</tbody></table></div>' +
         '<label for="fmCaReturnComment" style="display:block;margin-top:14px;font-size:13px;font-weight:700">Correction note (required only when returning)</label><textarea id="fmCaReturnComment" rows="2" style="width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid #cbd5e1;border-radius:8px" placeholder="Describe the score or student record that needs correction"></textarea>' +
@@ -14393,7 +14393,7 @@ async function loadFormMasterSubjectResultsView(approvalMode) {
         var buttons = modal.querySelectorAll('button');
         buttons.forEach(function(button) { button.disabled = true; });
         notice.style.color = '#475569';
-        notice.textContent = decision === 'approve' ? 'Forwarding submitted CA scores to the Administrator…' : 'Returning scores to the Subject Teacher…';
+        notice.textContent = decision === 'approve' ? 'Forwarding submitted assessment scores to the Administrator…' : 'Returning scores to the Subject Teacher…';
         try {
           var reviewed = await supabaseClient.rpc('review_result_assessment_submissions', {
             p_submission_ids: submissionIds,
