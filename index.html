@@ -899,6 +899,7 @@ th { background: #f5f5f5; font-weight: 600; }
     <div id="inputTab" class="hidden"></div>
     <div id="computeTab" class="hidden"></div>
     <div id="viewTab" class="hidden"></div>
+    <div id="assessmentApprovalsTab" class="hidden"></div>
     <div id="studentDatabaseTab" class="hidden"></div>
     <div id="subjectRegistrationTab" class="hidden"></div>
     <div id="passportRegistrationTab" class="hidden"></div>
@@ -4420,7 +4421,7 @@ function showApp() {
   } else if (currentUser.type === 'developer') {
     tabs = ['developerDashboard', 'developer', 'schoolIdCard'];
   } else if (currentUser.type === 'formmaster') {
-    tabs = ['studentDatabase', 'subjectRegistration', 'input', 'view', 'schoolIdCard'];
+    tabs = ['studentDatabase', 'subjectRegistration', 'input', 'view', 'assessmentApprovals', 'schoolIdCard'];
     if (hasSubAdminPermission('manageStudentPassports')) {
       tabs.splice(tabs.length - 1, 0, 'passportRegistration');
     }
@@ -4434,7 +4435,7 @@ function showApp() {
     var btn = document.createElement('button');
     btn.className = 'tab';
     if (idx === 0) btn.classList.add('active');
-    var tabLabels = { arms: 'Score Sheet', principalDashboard: 'Overview', principalStudents: 'Student Database', principalScoreSheet: 'Score Sheet', principalScoreRecords: 'Score Records', principalStaff: 'Staff & Teachers', principalResults: 'Broadsheet Review', principalSubmission: 'Submission Tracker', principalReports: 'Statistical Analysis', principalRequests: 'Requests & Activity', principalProfile: 'School Profile', profile: 'Admin Profile', teacherSignatures: "Teachers' Signature", management: 'Management Staff', staffDatabase: 'Staff Database', studentDatabase: 'Student Database', subjectRegistration: 'Subject Registration', passportRegistration: 'Student Passport Registration', userManagement: 'User Management', release: 'Release Results', scoreApproval: 'Score Approval', studentResults: 'Student Results', portalContent: 'Portal Options', developerDashboard: 'Developer Dashboard', developer: 'Developer Console', schoolIdCard: 'School ID Card' };
+    var tabLabels = { arms: 'Score Sheet', principalDashboard: 'Overview', principalStudents: 'Student Database', principalScoreSheet: 'Score Sheet', principalScoreRecords: 'Score Records', principalStaff: 'Staff & Teachers', principalResults: 'Broadsheet Review', principalSubmission: 'Submission Tracker', principalReports: 'Statistical Analysis', principalRequests: 'Requests & Activity', principalProfile: 'School Profile', profile: 'Admin Profile', teacherSignatures: "Teachers' Signature", management: 'Management Staff', staffDatabase: 'Staff Database', studentDatabase: 'Student Database', subjectRegistration: 'Subject Registration', passportRegistration: 'Student Passport Registration', userManagement: 'User Management', release: 'Release Results', scoreApproval: 'Score Approval', studentResults: 'Student Results', portalContent: 'Portal Options', developerDashboard: 'Developer Dashboard', developer: 'Developer Console', schoolIdCard: 'School ID Card', assessmentApprovals: 'Assessment Approvals' };
     btn.textContent = tabLabels[tab] || tab.charAt(0).toUpperCase() + tab.slice(1);
     btn.addEventListener('click', function() {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
@@ -4651,7 +4652,7 @@ function showTab(tabName) {
   if (currentUser && currentUser.type === 'subadmin' && tabName !== 'passportRegistration' && (!requiredPermission[tabName] || (!hasSubAdminPermission(requiredPermission[tabName]) && !(tabName === 'input' && hasSubAdminPermission('editResults'))))) return;
   if (tabName === 'passportRegistration' && currentUser && currentUser.type !== 'admin' && !hasSubAdminPermission('manageStudentPassports')) return;
   if (currentUser && currentUser.type === 'student' && tabName !== 'studentResults') return;
-  ['principalDashboard','principalStudents','principalScoreSheet','principalScoreRecords','principalStaff','principalResults','principalSubmission','principalReports','principalRequests','principalProfile','dashboard', 'arms', 'masters', 'school', 'profile',  'assessment', 'teacherSignatures', 'management', 'staffDatabase', 'studentDatabase', 'subjectRegistration', 'passportRegistration', 'input', 'compute', 'view', 'print', 'userManagement', 'scoreApproval', 'release', 'studentResults', 'portalContent', 'developerDashboard', 'developer', 'schoolIdCard'].forEach(function(t) {
+  ['principalDashboard','principalStudents','principalScoreSheet','principalScoreRecords','principalStaff','principalResults','principalSubmission','principalReports','principalRequests','principalProfile','dashboard', 'arms', 'masters', 'school', 'profile',  'assessment', 'teacherSignatures', 'management', 'staffDatabase', 'studentDatabase', 'subjectRegistration', 'passportRegistration', 'input', 'compute', 'view', 'print', 'userManagement', 'scoreApproval', 'release', 'studentResults', 'portalContent', 'developerDashboard', 'developer', 'schoolIdCard', 'assessmentApprovals'].forEach(function(t) {
     document.getElementById(t + 'Tab').classList.add('hidden');
   });
   document.getElementById(tabName + 'Tab').classList.remove('hidden');
@@ -4669,6 +4670,7 @@ function showTab(tabName) {
   else if (tabName === 'input') renderInput();
   else if (tabName === 'compute') renderCompute();
   else if (tabName === 'view') { /* rendered above and tracked for refresh readiness */ }
+  else if (tabName === 'assessmentApprovals') renderFormMasterAssessmentApprovals();
   else if (tabName === 'studentDatabase') renderStudentDatabase();
   else if (tabName === 'subjectRegistration') renderSubjectRegistration();
   else if (tabName === 'passportRegistration') renderPassportRegistration();
@@ -14143,8 +14145,15 @@ function buildResultAssessmentStatusHtml(submissions, fallbackStatus) {
     }).join('') + '</div>';
 }
 
-async function loadFormMasterSubjectResultsView() {
-  var panel = document.getElementById('formMasterSubjectResultsPanel');
+function renderFormMasterAssessmentApprovals() {
+  var root = document.getElementById('assessmentApprovalsTab');
+  if (!root) return;
+  root.innerHTML = '<div class="card" id="fmAssessmentApprovalsPanel"><p style="color:#64748b">Loading assessment approvals…</p></div>';
+  return loadFormMasterSubjectResultsView(true);
+}
+
+async function loadFormMasterSubjectResultsView(approvalMode) {
+  var panel = document.getElementById(approvalMode ? 'fmAssessmentApprovalsPanel' : 'formMasterSubjectResultsPanel');
   if (!panel || !supabaseClient || !authenticatedProfile || !activeAcademicSession || !currentUser || currentUser.type !== 'formmaster') return;
   panel.innerHTML = '<p style="color:#64748b">Loading your class subject register…</p>';
   try {
@@ -14217,8 +14226,8 @@ async function loadFormMasterSubjectResultsView() {
     var selectedAssessmentRows = caQueueRows.filter(function(item) {
       return String(item.subject_id) === String(selectedSubjectId) && String(item.term_id) === String(selectedTermId);
     });
-    var pendingCa = selectedAssessmentRows.filter(function(item) {
-      return Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 3 && item.status === 'submitted_to_form_master';
+    var pendingReviews = selectedAssessmentRows.filter(function(item) {
+      return Number(item.assessment_stage) >= 1 && Number(item.assessment_stage) <= 4 && item.status === 'submitted_to_form_master';
     }).sort(function(a,b) { return Number(a.assessment_stage) - Number(b.assessment_stage); });
     var termScoreRows = scoreRows.filter(function(row) { return String(row.term_id) === selectedTermId; });
     var subjectScoreRows = termScoreRows.filter(function(row) { return String(row.subject_id) === selectedSubjectId; });
@@ -14241,6 +14250,24 @@ async function loadFormMasterSubjectResultsView() {
     if (!selectedSubjectId) {
       html += '<p class="alert alert-info">No subjects are registered for this term.</p>';
     } else {
+      if (approvalMode) {
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0">' +
+        '<div style="padding:14px;border-radius:12px;background:#eef2ff;border:1px solid #c7d2fe"><small style="color:#4338ca;font-weight:700">CA SUBMISSIONS</small><strong style="display:block;font-size:25px;color:#273779">'+pendingReviews.filter(function(x){return Number(x.assessment_stage)<=3;}).length+'</strong><span style="font-size:12px;color:#475569">Awaiting review</span></div>' +
+        '<div style="padding:14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa"><small style="color:#9a3412;font-weight:700">EXAMINATION</small><strong style="display:block;font-size:25px;color:#9a3412">'+pendingReviews.filter(function(x){return Number(x.assessment_stage)===4;}).length+'</strong><span style="font-size:12px;color:#7c2d12">Awaiting review</span></div></div>';
+      if (pendingReviews.length) {
+        html += '<div style="display:grid;gap:10px;margin-top:12px">';
+        pendingReviews.forEach(function(item) {
+          var isExam = Number(item.assessment_stage) === 4;
+          var label = isExam ? 'Examination' : 'CA' + Number(item.assessment_stage);
+          html += '<article style="padding:15px;border:1px solid '+(isExam?'#fed7aa':'#c7d2fe')+';border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.04)">' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><span style="display:inline-block;padding:5px 9px;border-radius:20px;background:'+(isExam?'#fff7ed':'#eef2ff')+';color:'+(isExam?'#9a3412':'#3730a3')+';font-size:11px;font-weight:800">'+label+'</span><h4 style="margin:8px 0 3px;color:#24345b">'+esc(selectedSubjectName)+'</h4><p style="margin:0;color:#64748b;font-size:12px">'+esc(currentUser.arm || '')+' · '+esc(selectedTerm ? selectedTerm.name : '')+'</p></div><span style="padding:6px 9px;border-radius:20px;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:700">Pending your review</span></div>' +
+            '<p style="margin:10px 0;color:#64748b;font-size:12px">Submitted '+esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'time unavailable')+'</p><button type="button" class="btn btn-primary fm-open-assessment-review" data-submission-id="'+esc(item.id)+'" style="width:100%">Review '+label+' submission</button></article>';
+        });
+        html += '</div>';
+      } else {
+        html += '<div style="padding:24px 16px;margin-top:12px;text-align:center;border:1px dashed #cbd5e1;border-radius:14px;background:#f8fafc"><div style="font-size:30px;margin-bottom:8px">✓</div><h4 style="margin:0 0 6px;color:#24345b">You are all caught up</h4><p style="margin:0;color:#64748b;font-size:13px">There are no CA or Examination submissions awaiting your review for this subject and term.</p></div>';
+      }
+      } else {
       html += '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><span style="padding:7px 10px;background:#ecfdf3;border-radius:7px;color:#067647"><strong>'+savedCount+'</strong> with saved scores</span><span style="padding:7px 10px;background:#fff7ed;border-radius:7px;color:#c2410c"><strong>'+pendingCount+'</strong> not yet entered</span><span style="padding:7px 10px;background:#eff6ff;border-radius:7px;color:#1d4ed8"><strong>'+students.length+'</strong> enrolled students</span></div>';
       html += '<h4 style="margin:12px 0 8px;color:#293968">'+esc(selectedSubjectName)+' — '+esc(selectedTerm ? selectedTerm.name : '')+'</h4>';
       html += '<div style="overflow-x:auto"><table style="min-width:900px;width:100%"><thead><tr><th>SID</th><th>Student</th><th class="score-heading-cell">CA1</th><th class="score-heading-cell">CA2</th><th class="score-heading-cell">CA3</th><th class="score-heading-cell">Exam</th><th class="score-heading-cell">Total</th><th class="grade-heading-cell">Grade</th><th>Status</th><th>Last Saved</th></tr></thead><tbody>';
@@ -14252,64 +14279,47 @@ async function loadFormMasterSubjectResultsView() {
         html += '<td class="score-value">'+esc(resultAssessmentDisplayScore(row, 'ca1'))+'</td><td class="score-value">'+esc(resultAssessmentDisplayScore(row, 'ca2'))+'</td><td class="score-value">'+esc(resultAssessmentDisplayScore(row, 'ca3'))+'</td><td class="score-value">'+esc(resultAssessmentDisplayScore(row, 'examination'))+'</td><td class="score-value"><strong>'+esc(row && row.total != null ? row.total : '—')+'</strong></td><td class="grade-value">'+esc(row && row.grade || '—')+'</td><td>'+statusHtml+'</td><td>'+esc(row && row.updated_at ? new Date(row.updated_at).toLocaleString() : '—')+'</td></tr>';
       });
       html += '</tbody></table></div>';
-      html += '<section style="margin-top:18px;padding:15px;border:1px solid #dbe4f0;border-radius:12px;background:#f8fafc">';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h4 style="margin:0;color:#293968">CA Submission for Form Master Review</h4><p style="margin:5px 0 0;color:#64748b;font-size:13px">Review the Subject Teacher’s submitted CA scores before forwarding them to the Administrator for final approval.</p></div>';
-      if (pendingCa.length) {
-        html += '<span style="display:inline-block;padding:6px 10px;border-radius:20px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:700">' + pendingCa.length + ' CA component(s) awaiting your review</span>';
-      } else {
-        html += '<span style="display:inline-block;padding:6px 10px;border-radius:20px;background:#eef2f7;color:#475569;font-size:12px;font-weight:700">No pending CA review</span>';
       }
-      html += '</div>';
-      if (pendingCa.length) {
-        html += '<div style="margin-top:12px;display:grid;gap:8px">';
-        pendingCa.forEach(function(item) {
-          html += '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#fff"><strong>CA' + Number(item.assessment_stage) + ' submitted by Subject Teacher</strong><div style="font-size:12px;color:#64748b;margin-top:3px">Submitted ' + esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'at an unrecorded time') + ' · Pending Form Master approval</div></div>';
-        });
-        html += '</div><button type="button" class="btn btn-primary" id="fmReviewSubmittedCa" style="margin-top:12px;width:100%">Review submitted CA scores</button>';
-      } else {
-        var waitingAdmin = selectedAssessmentRows.filter(function(item) {
-          return [1,2,3].indexOf(Number(item.assessment_stage)) >= 0 && item.status === 'submitted_to_admin';
-        });
-        html += '<p style="margin:12px 0 0;color:#64748b;font-size:13px">' +
-          (waitingAdmin.length ? 'The submitted CA component(s) have been forwarded and are waiting for the Administrator’s approval.' : 'No CA component has been submitted by the Subject Teacher for your review yet.') +
-          '</p>';
-      }
-      html += '</section>';
       if (!students.length) html += '<p class="alert alert-info">There are no active students enrolled in this class for the current session.</p>';
     }
     panel.innerHTML = html;
     panel.setAttribute('data-selected-term', selectedTermId);
     panel.setAttribute('data-selected-subject', selectedSubjectId);
     var reviewCaButton = panel.querySelector('#fmReviewSubmittedCa');
-    if (reviewCaButton) reviewCaButton.addEventListener('click', function() {
-      var submissionIds = pendingCa.map(function(item) { return item.id; });
+    var reviewButtons = Array.prototype.slice.call(panel.querySelectorAll('.fm-open-assessment-review'));
+    if (reviewButtons.length) reviewButtons.forEach(function(button) { button.addEventListener('click', openAssessmentReview); });
+    if (reviewCaButton) reviewCaButton.addEventListener('click', openAssessmentReview);
+    function openAssessmentReview() {
+      var selectedId = this && this.getAttribute ? this.getAttribute('data-submission-id') : '';
+      var reviewQueue = selectedId ? pendingReviews.filter(function(item) { return String(item.id) === String(selectedId); }) : pendingReviews;
+      var submissionIds = reviewQueue.map(function(item) { return item.id; });
       if (!submissionIds.length) return;
-      var stageFields = { 1: 'ca1', 2: 'ca2', 3: 'ca3' };
+      var stageFields = { 1: 'ca1', 2: 'ca2', 3: 'ca3', 4: 'examination' };
       var modal = document.createElement('div');
       modal.id = 'fmCaSubmissionReviewDialog';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-labelledby', 'fmCaReviewTitle');
       modal.style.cssText = 'position:fixed;inset:0;z-index:12500;background:rgba(12,18,35,.72);display:flex;align-items:center;justify-content:center;padding:12px;';
-      var headers = pendingCa.map(function(item) {
-        return '<th style="padding:9px;text-align:center;white-space:nowrap">CA' + Number(item.assessment_stage) + '</th>';
+      var headers = reviewQueue.map(function(item) {
+        return '<th style="padding:9px;text-align:center;white-space:nowrap">' + (Number(item.assessment_stage) === 4 ? 'Examination' : 'CA' + Number(item.assessment_stage)) + '</th>';
       }).join('');
       var previewRows = students.map(function(item) {
         var student = item.student, enrolment = item.enrolment;
         var record = scoreMap[String(student.id)];
         var name = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ') || 'Student';
-        var cells = pendingCa.map(function(submission) {
+        var cells = reviewQueue.map(function(submission) {
           var value = resultAssessmentDisplayScore(record, stageFields[Number(submission.assessment_stage)]);
           return '<td style="padding:8px;text-align:center;font-weight:700">' + esc(value) + '</td>';
         }).join('');
         return '<tr><td style="padding:8px;white-space:nowrap">' + esc(enrolment.sid || '—') + '</td><td style="padding:8px;min-width:150px">' + esc(name) + '</td>' + cells + '</tr>';
       }).join('');
-      var submittedDetails = pendingCa.map(function(item) {
-        return '<span style="display:inline-block;margin:3px 5px 3px 0;padding:5px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:700">CA' +
-          Number(item.assessment_stage) + ' · Submitted ' + esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'time unavailable') + '</span>';
+      var submittedDetails = reviewQueue.map(function(item) {
+        return '<span style="display:inline-block;margin:3px 5px 3px 0;padding:5px 8px;border-radius:7px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:700">' +
+          (Number(item.assessment_stage) === 4 ? 'Examination' : 'CA' + Number(item.assessment_stage)) + ' · Submitted ' + esc(item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'time unavailable') + '</span>';
       }).join('');
       modal.innerHTML = '<div style="width:min(100%,900px);max-height:94vh;overflow:auto;background:#fff;border-radius:15px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.3);color:#182033">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 id="fmCaReviewTitle" style="margin:0 0 5px;color:#24345b">Review Submitted CA Scores</h3><p style="margin:0;color:#64748b;font-size:13px">' + esc(selectedSubjectName) + ' · ' + esc(selectedTerm ? selectedTerm.name : '') + ' · ' + esc(currentUser.arm || '') + '</p></div><button type="button" class="btn btn-secondary" data-fm-ca-close>Close</button></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 id="fmCaReviewTitle" style="margin:0 0 5px;color:#24345b">Review Submitted Assessment Scores</h3><p style="margin:0;color:#64748b;font-size:13px">' + esc(selectedSubjectName) + ' · ' + esc(selectedTerm ? selectedTerm.name : '') + ' · ' + esc(currentUser.arm || '') + '</p></div><button type="button" class="btn btn-secondary" data-fm-ca-close>Close</button></div>' +
         '<div style="margin:14px 0;padding:12px;border-left:4px solid #536bd8;border-radius:8px;background:#f2f5ff;color:#263b70;font-size:13px;line-height:1.55"><strong>Verification notice</strong><br>These scores were submitted by the Subject Teacher. Check every student’s SID, name and CA score carefully. If you find an error, return the submission to the Subject Teacher with a correction note. Do not edit the submitted scores here. Once the Administrator approves a submission, it is locked against further editing.</div>' +
         '<div style="margin-bottom:10px">' + submittedDetails + '</div>' +
         '<div style="overflow:auto;border:1px solid #e2e8f0;border-radius:9px;max-height:48vh"><table style="width:100%;min-width:520px;border-collapse:collapse"><thead><tr style="background:#f1f5f9"><th style="padding:9px;text-align:left">SID</th><th style="padding:9px;text-align:left">Student</th>' + headers + '</tr></thead><tbody>' + previewRows + '</tbody></table></div>' +
@@ -14343,9 +14353,9 @@ async function loadFormMasterSubjectResultsView() {
           }
           closeModal();
           showToast(decision === 'approve'
-            ? pendingCa.length + ' CA submission(s) forwarded to the Administrator for final approval.'
-            : pendingCa.length + ' CA submission(s) returned to the Subject Teacher for correction.', 'success');
-          await loadFormMasterSubjectResultsView();
+            ? pendingReviews.length + ' assessment submission(s) forwarded to the Administrator for final approval.'
+            : pendingReviews.length + ' assessment submission(s) returned to the Subject Teacher for correction.', 'success');
+          await loadFormMasterSubjectResultsView(approvalMode);
         } catch (error) {
           notice.style.color = '#b42318';
           notice.textContent = 'The review was not completed: ' + (error.message || 'Unknown error');
@@ -14354,19 +14364,19 @@ async function loadFormMasterSubjectResultsView() {
       }
       modal.querySelector('[data-fm-ca-forward]').addEventListener('click', function() { recordDecision('approve'); });
       modal.querySelector('[data-fm-ca-return]').addEventListener('click', function() { recordDecision('return'); });
-    });
+    }
     var refresh = panel.querySelector('#refreshFormMasterSubjectResults');
-    if (refresh) refresh.addEventListener('click', loadFormMasterSubjectResultsView);
+    if (refresh) refresh.addEventListener('click', loadFormMasterSubjectResultsView(approvalMode));
     var termSelect = panel.querySelector('#fmViewTerm');
     if (termSelect) termSelect.addEventListener('change', function() {
       panel.setAttribute('data-selected-term', this.value);
       panel.removeAttribute('data-selected-subject');
-      loadFormMasterSubjectResultsView();
+      loadFormMasterSubjectResultsView(approvalMode);
     });
     panel.querySelectorAll('.fm-view-subject-tile').forEach(function(tile) {
       tile.addEventListener('click', function() {
         panel.setAttribute('data-selected-subject', this.getAttribute('data-subject-id'));
-        loadFormMasterSubjectResultsView();
+        loadFormMasterSubjectResultsView(approvalMode);
       });
     });
   } catch (error) {
