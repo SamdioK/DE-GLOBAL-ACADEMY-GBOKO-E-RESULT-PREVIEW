@@ -15513,15 +15513,35 @@ async function renderSubjectTeacherInput() {
     if (resultsResult.error) throw resultsResult.error;
     var resultsByStudent = {};
     (resultsResult.data || []).forEach(function(result) { resultsByStudent[String(result.student_id)] = result; });
-    // Only students with an official result row for this subject are eligible for this score sheet.
-    // Students who have not offered the subject must not receive artificial score or dash rows.
-    officialStudents = officialStudents.filter(function(student) {
-      return !!resultsByStudent[String(student.id)];
-    });
-    if (!officialStudents.length) {
-      root.innerHTML = '<div class="card"><h2>' + escapeManagementText(className) + ' — ' + escapeManagementText(subjectName) + '</h2><p class="alert alert-info">No students are registered for this subject in the selected class arm and term.</p></div>';
+
+    // Subject registration, not the existence of a saved result row, determines
+    // who should appear on the score sheet. A new subject may have zero result rows.
+    var classRegistrationResult = await supabaseClient.from('class_subject_registrations')
+      .select('id')
+      .eq('school_id', schoolId)
+      .eq('class_id', classId)
+      .eq('academic_session_id', sessionId)
+      .eq('term_id', selectedTerm.id)
+      .maybeSingle();
+    if (classRegistrationResult.error) throw classRegistrationResult.error;
+    var classRegistration = classRegistrationResult.data;
+    var subjectRegistration = null;
+    if (classRegistration) {
+      var subjectRegistrationResult = await supabaseClient.from('class_subject_registration_items')
+        .select('id')
+        .eq('school_id', schoolId)
+        .eq('registration_id', classRegistration.id)
+        .eq('subject_id', subjectId)
+        .maybeSingle();
+      if (subjectRegistrationResult.error) throw subjectRegistrationResult.error;
+      subjectRegistration = subjectRegistrationResult.data;
+    }
+    if (!subjectRegistration) {
+      root.innerHTML = '<div class="card"><h2>' + escapeManagementText(className) + ' — ' + escapeManagementText(subjectName) + '</h2><p class="alert alert-info">This subject has not been registered for the selected class arm and term.</p></div>';
       return;
     }
+    // Keep every active student enrolment for a registered class subject.
+    // Missing result rows are treated as blank drafts and created on the first save.
 
     var teacherSubmissionResult = await supabaseClient.rpc('list_result_assessment_submissions', {
       p_class_id: classId, p_academic_session_id: sessionId, p_term_id: selectedTerm.id, p_stage: null
