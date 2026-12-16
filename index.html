@@ -10699,7 +10699,7 @@ async function printArmScoreSheet(className, sessionOverride, termOverride) {
     // One non-empty score component for any student in any registered subject
     // is enough to offer the populated/plain score-sheet choice.
     var savedScoresResult = await supabaseClient.from('results')
-      .select('student_id,subject_id,ca1,ca2,ca3,examination,total,grade,remark')
+      .select('student_id,subject_id,ca1,ca2,ca3,examination,total,grade,remark,ca1_not_participated,ca2_not_participated,ca3_not_participated,examination_not_participated')
       .eq('school_id',schoolId).eq('class_id',cls.data.id)
       .eq('academic_session_id',sheetSession.id).eq('term_id',sheetTerm.id)
       .in('subject_id',subIds);
@@ -14069,7 +14069,7 @@ async function loadAdminCa1ResultsView(options) {
         subjectRows.forEach(function(row,i){
           var st=studentsById[String(row.student_id)]||{},ss=sessionsById[String(row.academic_session_id)]||{},tm=termsById[String(row.term_id)]||{},en=enrolmentByStudentClassSession[String(row.student_id)+'|'+String(row.class_id)+'|'+String(row.academic_session_id)]||{};
           var name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(' ')||'Student record unavailable';
-          out+='<tr'+(row._rosterOnly?' style="background:#fffdf7"':'')+'><td>'+(i+1)+'</td><td>'+esc(en.sid||'—')+'</td><td>'+esc(name)+'</td><td>'+esc(st.admission_number||'—')+'</td><td class="score-value"><strong>'+esc(row.ca1==null?'—':row.ca1)+'</strong></td><td class="score-value">'+esc(row.ca2==null?'—':row.ca2)+'</td><td class="score-value">'+esc(row.ca3==null?'—':row.ca3)+'</td><td class="score-value">'+esc(row.examination==null?'—':row.examination)+'</td><td>'+esc(row.status||'Not entered')+'</td></tr>';
+          out+='<tr'+(row._rosterOnly?' style="background:#fffdf7"':'')+'><td>'+(i+1)+'</td><td>'+esc(en.sid||'—')+'</td><td>'+esc(name)+'</td><td>'+esc(st.admission_number||'—')+'</td><td class="score-value"><strong>'+esc(resultAssessmentDisplayScore(row,'ca1'))+'</strong></td><td class="score-value">'+esc(resultAssessmentDisplayScore(row,'ca2'))+'</td><td class="score-value">'+esc(resultAssessmentDisplayScore(row,'ca3'))+'</td><td class="score-value">'+esc(resultAssessmentDisplayScore(row,'examination'))+'</td><td>'+esc(row.status||'Not entered')+'</td></tr>';
         });
         out+='</tbody></table></div></section>';
       });
