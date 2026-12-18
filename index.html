@@ -2343,7 +2343,7 @@ async function loadSchoolData() {
   var storageRole = String(authenticatedProfile && authenticatedProfile.role || '').toLowerCase();
   // School portal configuration has one authoritative relational destination for every role.
   var schoolPortalSettingsResult = await supabaseClient.from('school_portal_settings')
-    .select('portal_enabled,welcome_enabled,welcome_text,term_weeks')
+    .select('portal_enabled,welcome_enabled,welcome_text,term_weeks,school_days_per_term')
     .eq('school_id', authenticatedProfile.school_id).maybeSingle();
   if (schoolPortalSettingsResult.error) throw schoolPortalSettingsResult.error;
   if (schoolPortalSettingsResult.data) {
